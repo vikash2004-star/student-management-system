@@ -1,18 +1,23 @@
 package com.example.student.config;
-import org.springframework.http.HttpMethod;
 
+import com.example.student.security.JwtAuthFilter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final JwtAuthFilter jwtAuthFilter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -23,32 +28,42 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-        .requestMatchers("/auth/**")
-        .permitAll()
+                        // Swagger URLs (NEW)
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**"
+                        ).permitAll()
 
-        .requestMatchers(HttpMethod.GET,"/students")
-        .hasAnyRole("ADMIN","USER")
+                        .requestMatchers("/auth/**")
+                        .permitAll()
 
-        .requestMatchers(HttpMethod.POST,"/students")
-        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/students")
+                        .hasAnyRole("ADMIN", "USER")
 
-        .requestMatchers(HttpMethod.PUT,"/students/**")
-        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/students")
+                        .hasRole("ADMIN")
 
-        .requestMatchers(HttpMethod.DELETE,"/students/**")
-        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/students/**")
+                        .hasRole("ADMIN")
 
-        .anyRequest()
-        .authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/students/**")
+                        .hasRole("ADMIN")
+
+                        .anyRequest()
+                        .authenticated()
                 )
 
-                .httpBasic(Customizer.withDefaults())
+                .addFilterBefore(
+                        jwtAuthFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
 
                 .build();
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
